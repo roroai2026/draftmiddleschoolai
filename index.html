@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Explorer 🤖 | Learn About Artificial Intelligence</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #0f0c29;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* ===== AUTH BAR ===== */
+    .auth-bar {
+      background: rgba(0,0,0,0.4);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      padding: 10px 24px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+    }
+    .auth-bar .user-info { font-size: 0.9rem; color: #94a3b8; }
+    .auth-bar .user-info strong { color: #a78bfa; }
+    .auth-bar .pro-badge {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: 50px;
+    }
+    .btn-sm {
+      background: rgba(99,102,241,0.2);
+      border: 1px solid rgba(99,102,241,0.4);
+      color: #a78bfa;
+      padding: 6px 16px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-sm:hover { background: rgba(99,102,241,0.4); }
+    .btn-sm.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: #f87171; }
+    .btn-sm.danger:hover { background: rgba(239,68,68,0.3); }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(6px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #1a1a2e;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 40px;
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .modal h2 { font-size: 1.6rem; font-weight: 900; margin-bottom: 6px; }
+    .modal .subtitle { color: #94a3b8; font-size: 0.95rem; margin-bottom: 28px; }
+    .modal-close {
+      position: absolute;
+      top: 16px; right: 20px;
+      background: none; border: none;
+      color: #94a3b8; font-size: 1.4rem;
+      cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: #fff; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-family: 'Nunito', sans-serif;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #a78bfa; }
+    .form-group select option { background: #1a1a2e; }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 1rem;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 12px;
+    }
+    .btn-primary:hover { transform: scale(1.02); box-shadow: 0 8px 30px rgba(124,58,237,0.4); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .divider-or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0;
+      color: #475569;
+      font-size: 0.85rem;
+    }
+    .divider-or::before, .divider-or::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+    }
+    .btn-oauth {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-oauth:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); }
+    .modal-toggle {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .modal-toggle a { color: #a78bfa; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .modal-toggle a:hover { text-decoration: underline; }
+    .form-error {
+      color: #f87171;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+      text-align: center;
+      min-height: 20px;
+    }
+    .form-success {
+      color: #34d399;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+      text-align: center;
+      min-height: 20px;
+    }
+
+    /* ===== PRO GATE ===== */
+    .pro-gate {
+      background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(239,68,68,0.1));
+      border: 2px solid rgba(245,158,11,0.3);
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      margin: 20px 0;
+    }
+    .pro-gate h3 { font-size: 1.4rem; margin-bottom: 10px; }
+    .pro-gate p { color: #94a3b8; margin-bottom: 20px; }
+    .btn-pro {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      border: none;
+      border-radius: 50px;
+      padding: 14px 36px;
+      font-size: 1rem;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-pro:hover { transform: scale(1.05); box-shadow: 0 8px 30px rgba(245,158,11,0.4); }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar-container {
+      background: rgba(255,255,255,0.08);
+      border-radius: 50px;
+      height: 8px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 50px;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      transition: width 0.5s ease;
+    }
+    .module-progress {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .module-complete-badge {
+      display: inline-block;
+      background: rgba(52,211,153,0.2);
+      border: 1px solid #34d399;
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 50px;
+    }
+
+    /* ===== DASHBOARD ===== */
+    .dashboard-section {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .dashboard-section h3 { font-size: 1.2rem; margin-bottom: 16px; }
+    .student-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.9rem;
+    }
+    .student-row:last-child { border-bottom: none; }
+    .student-row .email { color: #94a3b8; }
+    .student-row .score { color: #a78bfa; font-weight: 700; }
+    table.report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    table.report-table th { text-align: left; color: #94a3b8; font-weight: 700; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    table.report-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    table.report-table tr:last-child td { border-bottom: none; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .status-dot.done { background: #34d399; }
+    .status-dot.pending { background: #f59e0b; }
+
+    /* ===== HERO ===== */
+    .hero {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      text-align: center;
+      padding: 80px 20px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(ellipse at center, rgba(99,102,241,0.15) 0%, transparent 70%);
+      animation: pulse 4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    .hero-emoji { font-size: 80px; display: block; margin-bottom: 20px; animation: bounce 2s infinite; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+    .hero p { font-size: 1.3rem; color: #94a3b8; max-width: 600px; margin: 0 auto 30px; }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(99,102,241,0.2);
+      border: 2px solid rgba(99,102,241,0.5);
+      border-radius: 50px;
+      padding: 8px 24px;
+      font-size: 1rem;
+      color: #a78bfa;
+      font-weight: 700;
+    }
+
+    /* ===== NAV ===== */
+    nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 20px 20px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      z-index: 99;
+      backdrop-filter: blur(12px);
+    }
+    nav a {
+      text-decoration: none;
+      color: #94a3b8;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 50px;
+      transition: all 0.3s;
+      font-size: 0.95rem;
+      border: 2px solid transparent;
+    }
+    nav a:hover { color: #fff; border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); }
+
+    /* ===== SECTIONS ===== */
+    .section { padding: 80px 20px; max-width: 1100px; margin: 0 auto; }
+    .section-header { text-align: center; margin-bottom: 50px; }
+    .section-header .emoji { font-size: 3rem; display: block; margin-bottom: 12px; }
+    .section-header h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900; margin-bottom: 12px; }
+    .section-header p { font-size: 1.1rem; color: #94a3b8; max-width: 600px; margin: 0 auto; }
+
+    /* ===== CARDS ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+    .card {
+      border-radius: 20px; padding: 32px; position: relative; overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s; cursor: default;
+    }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+    .card .card-emoji { font-size: 2.5rem; margin-bottom: 16px; display: block; }
+    .card h3 { font-size: 1.3rem; font-weight: 900; margin-bottom: 10px; }
+    .card p { font-size: 0.95rem; line-height: 1.7; opacity: 0.85; }
+
+    .purple-card { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+    .blue-card   { background: linear-gradient(135deg, #1e3a5f, #2563eb); }
+    .green-card  { background: linear-gradient(135deg, #064e3b, #059669); }
+    .orange-card { background: linear-gradient(135deg, #7c2d12, #ea580c); }
+    .pink-card   { background: linear-gradient(135deg, #831843, #ec4899); }
+    .teal-card   { background: linear-gradient(135deg, #134e4a, #0d9488); }
+    .yellow-card { background: linear-gradient(135deg, #713f12, #d97706); }
+    .red-card    { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+    .indigo-card { background: linear-gradient(135deg, #312e81, #4f46e5); }
+
+    .divider { height: 2px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); margin: 0 40px; }
+
+    /* ===== TIMELINE ===== */
+    .timeline { position: relative; padding-left: 40px; }
+    .timeline::before {
+      content: ''; position: absolute; left: 16px; top: 0; bottom: 0;
+      width: 3px; background: linear-gradient(180deg, #a78bfa, #60a5fa, #34d399, #fbbf24); border-radius: 3px;
+    }
+    .timeline-item {
+      position: relative; margin-bottom: 36px;
+      background: rgba(255,255,255,0.05); border-radius: 16px; padding: 24px;
+      border: 1px solid rgba(255,255,255,0.08); transition: all 0.3s;
+    }
+    .timeline-item:hover { background: rgba(255,255,255,0.08); transform: translateX(6px); }
+    .timeline-item::before {
+      content: attr(data-emoji); position: absolute; left: -38px; top: 20px;
+      font-size: 1.4rem; background: #0f0c29; padding: 2px;
+    }
+    .timeline-item .year { font-size: 0.85rem; font-weight: 700; color: #a78bfa; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+    .timeline-item h3 { font-size: 1.1rem; margin-bottom: 8px; }
+    .timeline-item p { font-size: 0.9rem; color: #94a3b8; line-height: 1.6; }
+
+    /* ===== QUIZ ===== */
+    .quiz-box {
+      background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1));
+      border: 2px solid rgba(99,102,241,0.3); border-radius: 24px; padding: 40px; text-align: center;
+    }
+    .quiz-question { font-size: 1.4rem; font-weight: 700; margin-bottom: 30px; }
+    .quiz-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .quiz-btn {
+      background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 14px; padding: 16px; font-size: 1rem;
+      font-family: 'Nunito', sans-serif; font-weight: 700; color: #fff;
+      cursor: pointer; transition: all 0.3s;
+    }
+    .quiz-btn:hover { background: rgba(99,102,241,0.3); border-color: #a78bfa; transform: scale(1.03); }
+    .quiz-btn.correct { background: rgba(52,211,153,0.3); border-color: #34d399; }
+    .quiz-btn.wrong   { background: rgba(239,68,68,0.3);  border-color: #ef4444; }
+    .quiz-result { font-size: 1.1rem; min-height: 30px; color: #a78bfa; font-weight: 700; }
+    #next-btn {
+      display: none; margin: 20px auto 0;
+      background: linear-gradient(135deg, #7c3aed, #2563eb); border: none; border-radius: 50px;
+      padding: 14px 36px; font-size: 1rem; font-family: 'Nunito', sans-serif;
+      font-weight: 700; color: #fff; cursor: pointer; transition: all 0.3s;
+    }
+    #next-btn:hover { transform: scale(1.05); box-shadow: 0 8px 30px rgba(124,58,237,0.4); }
+
+    /* ===== FACTS ===== */
+    .facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+    .fact-card {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px; padding: 28px; text-align: center; transition: all 0.3s;
+    }
+    .fact-card:hover { background: rgba(255,255,255,0.09); transform: scale(1.03); }
+    .fact-card .num {
+      font-size: 2.5rem; font-weight: 900;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      display: block; margin-bottom: 8px;
+    }
+    .fact-card p { font-size: 0.95rem; color: #94a3b8; line-height: 1.6; }
+
+    /* ===== FOOTER ===== */
+    footer { text-align: center; padding: 50px 20px; color: #475569; font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.07); }
+    footer span { color: #a78bfa; font-weight: 700; }
+
+    .bg-alt { background: rgba(255,255,255,0.015); }
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s, transform 0.6s; }
+    .revealed { opacity: 1; transform: translateY(0); }
+
+    /* ===== PRICING ===== */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 40px; }
+    .pricing-card {
+      background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 24px; padding: 36px; text-align: center; transition: all 0.3s;
+    }
+    .pricing-card.pro { border-color: rgba(245,158,11,0.5); background: linear-gradient(135deg, rgba(245,158,11,0.05), rgba(239,68,68,0.05)); }
+    .pricing-card:hover { transform: translateY(-4px); }
+    .pricing-card .price { font-size: 3rem; font-weight: 900; margin: 16px 0; }
+    .pricing-card .price span { font-size: 1rem; color: #94a3b8; }
+    .pricing-card ul { list-style: none; text-align: left; margin: 20px 0; }
+    .pricing-card ul li { padding: 6px 0; font-size: 0.95rem; color: #94a3b8; }
+    .pricing-card ul li::before { content: '✓ '; color: #34d399; font-weight: 900; }
+
+    /* Notification */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: #1a1a2e; border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px; padding: 16px 24px; font-size: 0.95rem;
+      z-index: 9999; animation: slideUp 0.3s ease;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      max-width: 320px;
+    }
+    .toast.success { border-color: #34d399; color: #34d399; }
+    .toast.error   { border-color: #f87171; color: #f87171; }
+  </style>
+</head>
+<body>
+
+<!-- AUTH BAR -->
+<div class="auth-bar" id="auth-bar">
+  <span id="auth-user-info"></span>
+  <button class="btn-sm" id="btn-login" onclick="openModal('login')" style="display:none">Sign In</button>
+  <button class="btn-sm" id="btn-signup" onclick="openModal('signup')" style="display:none">Sign Up Free</button>
+  <button class="btn-sm" id="btn-dashboard" onclick="openModal('dashboard')" style="display:none">📊 Dashboard</button>
+  <button class="btn-sm danger" id="btn-logout" onclick="signOut()" style="display:none">Sign Out</button>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <span class="hero-emoji">🤖</span>
+  <h1>AI Explorer</h1>
+  <p>Your fun guide to Artificial Intelligence — no PhD required!</p>
+  <span class="hero-badge">🎓 Made for Middle Schoolers</span>
+</section>
+
+<!-- NAV -->
+<nav>
+  <a href="#what-is-ai">🧠 What is AI?</a>
+  <a href="#how-ai-learns">📚 How AI Learns</a>
+  <a href="#types">🗂️ Types of AI</a>
+  <a href="#ai-in-life">🌍 AI in Your Life</a>
+  <a href="#history">⏳ History</a>
+  <a href="#ethics">⚖️ Ethics</a>
+  <a href="#careers">🚀 Careers</a>
+  <a href="#quiz">🎮 Quiz</a>
+  <a href="#pricing">💎 Pro</a>
+</nav>
+
+<!-- MODULE 1: WHAT IS AI -->
+<section class="section reveal" id="what-is-ai" data-module="1">
+  <div class="section-header">
+    <span class="emoji">🧠</span>
+    <h2>What is Artificial Intelligence?</h2>
+    <p>AI is about teaching computers to think, learn, and solve problems — kind of like how you do!</p>
+  </div>
+  <div class="cards">
+    <div class="card purple-card"><span class="card-emoji">💡</span><h3>The Simple Idea</h3><p>AI is when computers are programmed to do tasks that normally need human intelligence — like recognizing faces, understanding speech, or playing games.</p></div>
+    <div class="card blue-card"><span class="card-emoji">🧩</span><h3>Not Magic — Math!</h3><p>AI isn't magic. It's mostly advanced math and patterns. Computers look at tons of examples and find rules that explain them.</p></div>
+    <div class="card green-card"><span class="card-emoji">🐶</span><h3>Like Teaching a Dog</h3><p>You teach a dog tricks by rewarding correct behavior. AI is trained similarly — it gets a "reward signal" when it gets the right answer!</p></div>
+  </div>
+  <div id="module-1-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(1)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 2: HOW AI LEARNS -->
+<section class="section bg-alt reveal" id="how-ai-learns" data-module="2">
+  <div class="section-header">
+    <span class="emoji">📚</span>
+    <h2>How Does AI Learn?</h2>
+    <p>AI doesn't read textbooks — it learns from data. Lots and lots of data.</p>
+  </div>
+  <div class="cards">
+    <div class="card blue-card"><span class="card-emoji">👀</span><h3>Supervised Learning</h3><p>Show the AI thousands of labeled examples ("this is a cat," "this is a dog"), and it learns to tell them apart. Like flashcards — but for machines!</p></div>
+    <div class="card teal-card"><span class="card-emoji">🔍</span><h3>Unsupervised Learning</h3><p>Give the AI data with no labels and let it find patterns on its own. It might group similar things together without being told what they are.</p></div>
+    <div class="card orange-card"><span class="card-emoji">🎮</span><h3>Reinforcement Learning</h3><p>The AI tries things, gets rewards for success and penalties for failure, and learns from trial and error. This is how AI learned to beat humans at chess and Go!</p></div>
+    <div class="card pink-card"><span class="card-emoji">🧪</span><h3>Neural Networks</h3><p>Inspired by the human brain! Layers of connected "neurons" process information and pass signals forward until the AI reaches an answer.</p></div>
+    <div class="card indigo-card"><span class="card-emoji">📊</span><h3>Training Data</h3><p>AI needs HUGE amounts of data to learn. ChatGPT was trained on hundreds of billions of words from the internet — basically reading the entire web!</p></div>
+    <div class="card green-card"><span class="card-emoji">🔄</span><h3>Getting Better Over Time</h3><p>Every time an AI makes a mistake, it adjusts its internal settings slightly. After millions of adjustments, it becomes really accurate!</p></div>
+  </div>
+  <div id="module-2-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(2)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 3: TYPES -->
+<section class="section reveal" id="types" data-module="3">
+  <div class="section-header">
+    <span class="emoji">🗂️</span>
+    <h2>Types of AI</h2>
+    <p>Not all AI is the same. Here are the main flavors!</p>
+  </div>
+  <div class="cards">
+    <div class="card yellow-card"><span class="card-emoji">🤏</span><h3>Narrow AI</h3><p>Does ONE thing really well. Spotify recommends songs. Google Translate translates. Face ID unlocks your phone. All narrow AI — amazing at their job, nothing else.</p></div>
+    <div class="card purple-card"><span class="card-emoji">🌐</span><h3>General AI (AGI)</h3><p>An AI that can do ANYTHING a human can do. This doesn't exist yet — but scientists are working on it. It would be a huge deal when it arrives!</p></div>
+    <div class="card red-card"><span class="card-emoji">🦾</span><h3>Super AI (ASI)</h3><p>An AI smarter than ALL humans combined. This is science fiction right now. Some people think it's exciting; others think it needs very careful planning.</p></div>
+    <div class="card teal-card"><span class="card-emoji">💬</span><h3>Generative AI</h3><p>AI that CREATES things — text, images, music, code. ChatGPT writes essays. DALL-E draws pictures. These are changing art, school, and work right now.</p></div>
+    <div class="card blue-card"><span class="card-emoji">👁️</span><h3>Computer Vision</h3><p>AI that understands images and video. It can spot tumors in X-rays, count people in a crowd, or help self-driving cars see the road.</p></div>
+    <div class="card orange-card"><span class="card-emoji">🎙️</span><h3>Natural Language AI</h3><p>AI that understands and generates human language. Siri, Alexa, and chatbots all use this. It's surprisingly hard — human language is full of slang and jokes!</p></div>
+  </div>
+  <div id="module-3-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(3)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 4: AI IN LIFE -->
+<section class="section bg-alt reveal" id="ai-in-life" data-module="4">
+  <div class="section-header">
+    <span class="emoji">🌍</span>
+    <h2>AI In Your Everyday Life</h2>
+    <p>You already use AI every single day — probably without realizing it!</p>
+  </div>
+  <div class="cards">
+    <div class="card pink-card"><span class="card-emoji">📱</span><h3>Your Phone</h3><p>Face ID uses AI. Autocorrect uses AI. Your camera's portrait mode, Google Assistant, even the keyboard suggestions — all AI!</p></div>
+    <div class="card purple-card"><span class="card-emoji">🎵</span><h3>Music & Video</h3><p>Spotify's Discover Weekly playlist? AI. YouTube's "Up Next"? AI. Netflix recommendations? Yep — AI knows you better than your friends do.</p></div>
+    <div class="card blue-card"><span class="card-emoji">🎮</span><h3>Gaming</h3><p>Every NPC in a video game uses AI to decide how to behave. AI also helps game developers test for bugs automatically.</p></div>
+    <div class="card green-card"><span class="card-emoji">🏥</span><h3>Healthcare</h3><p>AI helps doctors detect cancer earlier, predict disease outbreaks, and speed up drug discovery. It literally saves lives.</p></div>
+    <div class="card orange-card"><span class="card-emoji">🚗</span><h3>Transportation</h3><p>Tesla's autopilot, Google Maps traffic predictions, and Uber's pricing all use AI. Fully self-driving cars are getting closer every year.</p></div>
+    <div class="card teal-card"><span class="card-emoji">🛒</span><h3>Shopping</h3><p>Amazon recommends products using AI. It also uses AI in warehouses to move and sort packages. Even fraud detection on your parents' credit card is AI!</p></div>
+  </div>
+  <div id="module-4-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(4)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FACTS -->
+<section class="section reveal">
+  <div class="section-header">
+    <span class="emoji">🤯</span>
+    <h2>Mind-Blowing AI Facts</h2>
+    <p>Numbers that'll make your jaw drop.</p>
+  </div>
+  <div class="facts-grid">
+    <div class="fact-card"><span class="num">175B</span><p>Parameters in GPT-3 — tiny "knobs" the AI adjusts during learning. GPT-4 has even more!</p></div>
+    <div class="fact-card"><span class="num">95%</span><p>Accuracy AI achieves in recognizing images — better than most humans in many tests.</p></div>
+    <div class="fact-card"><span class="num">1956</span><p>The year "Artificial Intelligence" was first coined as a term at a Dartmouth conference.</p></div>
+    <div class="fact-card"><span class="num">5min</span><p>Time it took AlphaFold AI to predict a protein structure that scientists spent 50 years trying to solve.</p></div>
+    <div class="fact-card"><span class="num">$500B</span><p>Estimated size of the AI industry by 2030. It's one of the fastest-growing fields in history.</p></div>
+    <div class="fact-card"><span class="num">100M</span><p>Users ChatGPT reached in just 2 months — the fastest app to ever hit that milestone.</p></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 5: HISTORY -->
+<section class="section bg-alt reveal" id="history" data-module="5">
+  <div class="section-header">
+    <span class="emoji">⏳</span>
+    <h2>The History of AI</h2>
+    <p>From science fiction to your phone — the wild journey of AI.</p>
+  </div>
+  <div class="timeline">
+    <div class="timeline-item" data-emoji="🧑‍💻"><div class="year">1950</div><h3>The Turing Test</h3><p>Alan Turing proposed: if a computer can have a conversation and you can't tell it's a machine, maybe it's "intelligent." Still debated today!</p></div>
+    <div class="timeline-item" data-emoji="🏛️"><div class="year">1956</div><h3>AI is Born</h3><p>Scientists at Dartmouth College officially coined "Artificial Intelligence" and declared it a real field of study.</p></div>
+    <div class="timeline-item" data-emoji="♟️"><div class="year">1997</div><h3>Deep Blue Beats Chess Champion</h3><p>IBM's Deep Blue defeated world chess champion Garry Kasparov — the first time a computer beat the best human at chess.</p></div>
+    <div class="timeline-item" data-emoji="❓"><div class="year">2011</div><h3>Watson Wins Jeopardy!</h3><p>IBM's Watson beat the top human Jeopardy! champions. Natural language understanding had officially arrived.</p></div>
+    <div class="timeline-item" data-emoji="🖼️"><div class="year">2012</div><h3>Deep Learning Revolution</h3><p>A neural network dramatically outperformed others at recognizing images. Deep learning became the dominant approach in AI almost overnight.</p></div>
+    <div class="timeline-item" data-emoji="🎲"><div class="year">2016</div><h3>AlphaGo Beats Go Champion</h3><p>DeepMind's AlphaGo defeated the world champion at Go — a game so complex it was thought impossible for computers to master for decades.</p></div>
+    <div class="timeline-item" data-emoji="💬"><div class="year">2022</div><h3>ChatGPT Changes Everything</h3><p>OpenAI released ChatGPT and the world went wild. Millions of people suddenly had access to a super-smart AI assistant in their browser.</p></div>
+    <div class="timeline-item" data-emoji="🔮"><div class="year">Future</div><h3>What's Next?</h3><p>Self-driving cars everywhere, AI doctors, AI scientists... and maybe AGI. The next chapter is being written by people your age right now!</p></div>
+  </div>
+  <div id="module-5-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(5)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 6: ETHICS -->
+<section class="section reveal" id="ethics" data-module="6">
+  <div class="section-header">
+    <span class="emoji">⚖️</span>
+    <h2>AI Ethics: The Big Questions</h2>
+    <p>AI is powerful — so we need to think carefully about how we use it.</p>
+  </div>
+  <div class="cards">
+    <div class="card red-card"><span class="card-emoji">🕵️</span><h3>Privacy & Surveillance</h3><p>AI can track faces in crowds, read your messages, and predict your behavior. Who gets to use this power? Who protects you from it?</p></div>
+    <div class="card orange-card"><span class="card-emoji">🎭</span><h3>Deepfakes & Fake News</h3><p>AI can make fake videos of real people saying things they never said. It's getting harder to know what's real — a huge challenge for society.</p></div>
+    <div class="card yellow-card"><span class="card-emoji">⚡</span><h3>Bias in AI</h3><p>If training data has biases, the AI learns them. AI systems have been shown to be unfair to certain groups — in hiring, loans, and even criminal justice.</p></div>
+    <div class="card purple-card"><span class="card-emoji">💼</span><h3>Jobs & The Future</h3><p>AI will automate some jobs. But history shows new technology also creates new jobs. The question is: are we preparing people for the transition?</p></div>
+    <div class="card teal-card"><span class="card-emoji">🌱</span><h3>Environment</h3><p>Training large AI models uses enormous amounts of electricity. A single training run can emit as much CO₂ as five cars over their lifetimes.</p></div>
+    <div class="card blue-card"><span class="card-emoji">🤝</span><h3>AI for Good</h3><p>AI is helping fight climate change, discover new medicines, and improve education. The goal: make sure the benefits reach everyone, not just the wealthy.</p></div>
+  </div>
+  <div id="module-6-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(6)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 7: CAREERS -->
+<section class="section bg-alt reveal" id="careers" data-module="7">
+  <div class="section-header">
+    <span class="emoji">🚀</span>
+    <h2>Careers in AI</h2>
+    <p>You could be the one building the next big AI breakthrough!</p>
+  </div>
+  <div class="cards">
+    <div class="card purple-card"><span class="card-emoji">🔬</span><h3>AI Research Scientist</h3><p>Invent new algorithms and push the boundaries of what AI can do. Requires deep math and computer science — but the problems are the coolest in the world.</p></div>
+    <div class="card blue-card"><span class="card-emoji">🛠️</span><h3>Machine Learning Engineer</h3><p>Build and deploy AI systems in the real world. Turn research into products that millions of people use every day.</p></div>
+    <div class="card green-card"><span class="card-emoji">📊</span><h3>Data Scientist</h3><p>Collect, clean, and analyze data to find insights. The fuel that powers AI — without good data, nothing works.</p></div>
+    <div class="card orange-card"><span class="card-emoji">🤖</span><h3>Robotics Engineer</h3><p>Combine AI with physical machines — robots that can walk, pick up objects, perform surgery, or explore other planets.</p></div>
+    <div class="card pink-card"><span class="card-emoji">🎨</span><h3>AI Product Designer</h3><p>Design how humans interact with AI. Make sure AI tools are easy, fair, and actually useful for real people.</p></div>
+    <div class="card teal-card"><span class="card-emoji">⚖️</span><h3>AI Ethics Researcher</h3><p>Ensure AI is used responsibly and fairly. One of the most important — and growing — roles in the entire tech industry.</p></div>
+  </div>
+  <div id="module-7-actions" style="margin-top:24px;text-align:center;display:none;">
+    <button class="btn-primary" style="max-width:220px;" onclick="markModuleComplete(7)">✅ Mark Complete</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULE 8: QUIZ -->
+<section class="section reveal" id="quiz" data-module="8">
+  <div class="section-header">
+    <span class="emoji">🎮</span>
+    <h2>Test Your Knowledge!</h2>
+    <p>See how much you've learned. No grades — just fun!</p>
+  </div>
+  <div class="quiz-box">
+    <div class="quiz-question" id="quiz-question">Loading question...</div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div class="quiz-result" id="quiz-result"></div>
+    <button id="next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PRICING -->
+<section class="section reveal" id="pricing">
+  <div class="section-header">
+    <span class="emoji">💎</span>
+    <h2>Free vs Pro</h2>
+    <p>Upgrade to unlock progress tracking, certificates, and the teacher dashboard.</p>
+  </div>
+  <div class="pricing-grid">
+    <div class="pricing-card">
+      <div style="font-size:2rem;">🆓</div>
+      <h3>Free</h3>
+      <div class="price">$0 <span>forever</span></div>
+      <ul>
+        <li>All 8 learning modules</li>
+        <li>Interactive quiz</li>
+        <li>No account needed</li>
+      </ul>
+      <button class="btn-primary" onclick="openModal('signup')">Get Started Free</button>
+    </div>
+    <div class="pricing-card pro">
+      <div style="font-size:2rem;">💎</div>
+      <h3>Pro</h3>
+      <div class="price">$5 <span>/ month</span></div>
+      <ul>
+        <li>Everything in Free</li>
+        <li>Student accounts & progress tracking</li>
+        <li>Module completion certificates (PDF)</li>
+        <li>Quiz scores saved</li>
+        <li>Teacher dashboard</li>
+        <li>Class creation & student management</li>
+        <li>Per-student quiz scores & export</li>
+      </ul>
+      <button class="btn-pro" onclick="openModal('signup')">Upgrade to Pro</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>Made with ❤️ for curious middle schoolers everywhere 🌍</p>
+  <p style="margin-top:10px;">Built by <span>Ram 🤖</span> for Rohan</p>
+</footer>
+
+<!-- ===== MODALS ===== -->
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="modal-login">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('login')">✕</button>
+    <h2>👋 Welcome back!</h2>
+    <p class="subtitle">Sign in to track your progress</p>
+    <div class="form-error" id="login-error"></div>
+    <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"/></div>
+    <button class="btn-primary" id="login-btn" onclick="signIn()">Sign In</button>
+    <div class="divider-or">or</div>
+    <button class="btn-oauth" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <button class="btn-oauth" onclick="signInWithMicrosoft()">
+      <svg width="18" height="18" viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+      Continue with Microsoft
+    </button>
+    <div class="modal-toggle">Don't have an account? <a onclick="switchModal('login','signup')">Sign up free</a></div>
+  </div>
+</div>
+
+<!-- SIGNUP MODAL -->
+<div class="modal-overlay" id="modal-signup">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('signup')">✕</button>
+    <h2>🚀 Create account</h2>
+    <p class="subtitle">Free forever — upgrade to Pro anytime</p>
+    <div class="form-error" id="signup-error"></div>
+    <div class="form-success" id="signup-success"></div>
+    <div class="form-group"><label>Full Name</label><input type="text" id="signup-name" placeholder="Your name"/></div>
+    <div class="form-group"><label>Email</label><input type="email" id="signup-email" placeholder="you@example.com"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="signup-password" placeholder="Min 8 characters"/></div>
+    <div class="form-group">
+      <label>I am a...</label>
+      <select id="signup-role">
+        <option value="student">Student</option>
+        <option value="teacher">Teacher</option>
+      </select>
+    </div>
+    <button class="btn-primary" id="signup-btn" onclick="signUp()">Create Free Account</button>
+    <div class="divider-or">or</div>
+    <button class="btn-oauth" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <button class="btn-oauth" onclick="signInWithMicrosoft()">
+      <svg width="18" height="18" viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+      Continue with Microsoft
+    </button>
+    <div class="modal-toggle">Already have an account? <a onclick="switchModal('signup','login')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- DASHBOARD MODAL -->
+<div class="modal-overlay" id="modal-dashboard">
+  <div class="modal" style="max-width:680px;max-height:90vh;overflow-y:auto;">
+    <button class="modal-close" onclick="closeModal('dashboard')">✕</button>
+    <h2 id="dashboard-title">📊 Dashboard</h2>
+    <p class="subtitle" id="dashboard-subtitle">Your learning progress</p>
+    <div id="dashboard-content">Loading...</div>
+  </div>
+</div>
+
+<script>
+// ===== SUPABASE INIT =====
+const SUPABASE_URL = 'https://lxdumjtgxrqxrkiypawg.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4ZHVtanRneHJxeHJraXlwYXdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjQ0ODUsImV4cCI6MjA5MjA0MDQ4NX0.vpnq3U5GCm__GjfrfbZAd1Awc3waGzcVINXMFqXqv1k';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+let currentUser = null;
+let userProfile = null;
+
+// ===== AUTH STATE =====
+sb.auth.onAuthStateChange(async (event, session) => {
+  currentUser = session?.user || null;
+  await updateAuthUI();
+});
+
+async function updateAuthUI() {
+  const btnLogin     = document.getElementById('btn-login');
+  const btnSignup    = document.getElementById('btn-signup');
+  const btnDashboard = document.getElementById('btn-dashboard');
+  const btnLogout    = document.getElementById('btn-logout');
+  const userInfo     = document.getElementById('auth-user-info');
+
+  if (currentUser) {
+    // Load profile
+    const { data } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+    userProfile = data;
+
+    const name = userProfile?.full_name || currentUser.email.split('@')[0];
+    const isPro = userProfile?.is_pro || false;
+    userInfo.innerHTML = `<span class="user-info">Hi, <strong>${name}</strong>${isPro ? ' <span class="pro-badge">PRO</span>' : ''}</span>`;
+
+    btnLogin.style.display    = 'none';
+    btnSignup.style.display   = 'none';
+    btnDashboard.style.display = 'inline-block';
+    btnLogout.style.display   = 'inline-block';
+
+    // Show module complete buttons for pro users
+    if (isPro) {
+      document.querySelectorAll('[id^="module-"][id$="-actions"]').forEach(el => el.style.display = 'block');
+      refreshModuleCompletions();
+    }
+  } else {
+    userProfile = null;
+    userInfo.innerHTML = '';
+    btnLogin.style.display    = 'inline-block';
+    btnSignup.style.display   = 'inline-block';
+    btnDashboard.style.display = 'none';
+    btnLogout.style.display   = 'none';
+    document.querySelectorAll('[id^="module-"][id$="-actions"]').forEach(el => el.style.display = 'none');
+  }
+}
+
+// ===== SIGN IN/UP =====
+async function signIn() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-password').value;
+  const btn   = document.getElementById('login-btn');
+  const err   = document.getElementById('login-error');
+  err.textContent = '';
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (error) { err.textContent = error.message; return; }
+  closeModal('login');
+  showToast('Welcome back! 👋', 'success');
+}
+
+async function signUp() {
+  const name  = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass  = document.getElementById('signup-password').value;
+  const role  = document.getElementById('signup-role').value;
+  const btn   = document.getElementById('signup-btn');
+  const err   = document.getElementById('signup-error');
+  const succ  = document.getElementById('signup-success');
+  err.textContent = ''; succ.textContent = '';
+  if (!name) { err.textContent = 'Please enter your name.'; return; }
+  if (pass.length < 8) { err.textContent = 'Password must be at least 8 characters.'; return; }
+  btn.disabled = true; btn.textContent = 'Creating account...';
+  const { data, error } = await sb.auth.signUp({
+    email, password: pass,
+    options: { data: { full_name: name, role } }
+  });
+  btn.disabled = false; btn.textContent = 'Create Free Account';
+  if (error) { err.textContent = error.message; return; }
+  // Insert profile
+  if (data.user) {
+    await sb.from('profiles').upsert({ id: data.user.id, full_name: name, role, email, is_pro: false });
+  }
+  succ.textContent = '✅ Account created! Check your email to confirm.';
+}
+
+async function signInWithGoogle() {
+  await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } });
+}
+
+async function signInWithMicrosoft() {
+  await sb.auth.signInWithOAuth({ provider: 'azure', options: { redirectTo: window.location.href } });
+}
+
+async function signOut() {
+  await sb.auth.signOut();
+  showToast('Signed out. See you next time! 👋', 'success');
+}
+
+// ===== PROGRESS TRACKING =====
+async function markModuleComplete(moduleNum) {
+  if (!currentUser) { openModal('login'); return; }
+  const { error } = await sb.from('module_progress').upsert({
+    user_id: currentUser.id,
+    module_number: moduleNum,
+    completed_at: new Date().toISOString()
+  }, { onConflict: 'user_id,module_number' });
+  if (!error) {
+    showToast(`Module ${moduleNum} marked complete! 🎉`, 'success');
+    refreshModuleCompletions();
+  }
+}
+
+async function refreshModuleCompletions() {
+  if (!currentUser) return;
+  const { data } = await sb.from('module_progress').select('module_number').eq('user_id', currentUser.id);
+  const completed = (data || []).map(r => r.module_number);
+  for (let m = 1; m <= 8; m++) {
+    const btn = document.querySelector(`#module-${m}-actions button`);
+    if (btn && completed.includes(m)) {
+      btn.textContent = '✅ Completed!';
+      btn.style.background = 'linear-gradient(135deg, #064e3b, #059669)';
+      btn.disabled = true;
+    }
+  }
+}
+
+// ===== DASHBOARD =====
+async function openDashboard() {
+  const content = document.getElementById('dashboard-content');
+  const title   = document.getElementById('dashboard-title');
+  const subtitle= document.getElementById('dashboard-subtitle');
+
+  if (!userProfile) { content.innerHTML = '<p>Loading...</p>'; return; }
+
+  const isTeacher = userProfile.role === 'teacher';
+  const isPro     = userProfile.is_pro;
+
+  if (!isPro) {
+    content.innerHTML = `
+      <div class="pro-gate">
+        <h3>💎 Pro Feature</h3>
+        <p>Upgrade to Pro to unlock the full dashboard — progress tracking, certificates, and the teacher dashboard.</p>
+        <button class="btn-pro" onclick="closeModal('dashboard')">Upgrade to Pro — $5/mo</button>
+      </div>`;
+    return;
+  }
+
+  if (isTeacher) {
+    title.textContent = '📊 Teacher Dashboard';
+    subtitle.textContent = 'Your class overview';
+    await renderTeacherDashboard(content);
+  } else {
+    title.textContent = '📊 My Progress';
+    subtitle.textContent = 'Track your learning journey';
+    await renderStudentDashboard(content);
+  }
+}
+
+async function renderStudentDashboard(container) {
+  const { data: progress } = await sb.from('module_progress').select('*').eq('user_id', currentUser.id);
+  const { data: quiz }     = await sb.from('quiz_scores').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(1);
+
+  const completed = (progress || []).length;
+  const total = 8;
+  const pct = Math.round((completed / total) * 100);
+  const latestScore = quiz?.[0] ? `${quiz[0].score}/${quiz[0].total} (${Math.round(quiz[0].score/quiz[0].total*100)}%)` : 'Not taken yet';
+
+  const modules = ['What is AI?','How AI Learns','Types of AI','AI in Your Life','History','Ethics','Careers','Quiz'];
+  const completedNums = (progress || []).map(r => r.module_number);
+
+  container.innerHTML = `
+    <div class="dashboard-section">
+      <h3>Overall Progress</h3>
+      <div class="module-progress"><span>${completed}/${total} modules complete</span><span>${pct}%</span></div>
+      <div class="progress-bar-container"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="dashboard-section">
+      <h3>Modules</h3>
+      ${modules.map((m, i) => `
+        <div class="student-row">
+          <span>${i+1}. ${m}</span>
+          ${completedNums.includes(i+1)
+            ? '<span class="module-complete-badge">✓ Done</span>'
+            : '<span style="color:#94a3b8;font-size:0.85rem;">Not started</span>'}
+        </div>`).join('')}
+    </div>
+    <div class="dashboard-section">
+      <h3>Latest Quiz Score</h3>
+      <p style="font-size:1.4rem;font-weight:900;color:#a78bfa;">${latestScore}</p>
+    </div>
+    ${completed === total ? `
+    <div class="dashboard-section" style="text-align:center;">
+      <h3>🏆 Certificate</h3>
+      <p style="color:#94a3b8;margin-bottom:16px;">You completed all modules!</p>
+      <button class="btn-primary" style="max-width:220px;" onclick="downloadCertificate()">📄 Download Certificate</button>
+    </div>` : ''}`;
+}
+
+async function renderTeacherDashboard(container) {
+  const { data: classes } = await sb.from('classes').select('*').eq('teacher_id', currentUser.id);
+  const { data: enrollments } = await sb.from('class_enrollments')
+    .select('*, profiles(full_name, email), module_progress(module_number), quiz_scores(score, total)')
+    .in('class_id', (classes || []).map(c => c.id));
+
+  container.innerHTML = `
+    <div class="dashboard-section">
+      <h3>Your Classes</h3>
+      ${(classes || []).length === 0
+        ? '<p style="color:#94a3b8;">No classes yet. <a href="#" onclick="createClass()" style="color:#a78bfa;">Create one</a></p>'
+        : (classes || []).map(c => `<div class="student-row"><span>${c.name}</span><span style="color:#a78bfa;">${c.code}</span></div>`).join('')}
+      <button class="btn-sm" style="margin-top:12px;" onclick="createClass()">+ New Class</button>
+    </div>
+    <div class="dashboard-section">
+      <h3>Student Overview</h3>
+      ${(enrollments || []).length === 0
+        ? '<p style="color:#94a3b8;">No students enrolled yet.</p>'
+        : `<table class="report-table">
+            <thead><tr><th>Student</th><th>Modules</th><th>Quiz</th></tr></thead>
+            <tbody>
+              ${(enrollments || []).map(e => {
+                const prog = (e.module_progress || []).length;
+                const quiz = e.quiz_scores?.[0];
+                const score = quiz ? `${quiz.score}/${quiz.total}` : '—';
+                return `<tr>
+                  <td>${e.profiles?.full_name || e.profiles?.email || 'Unknown'}</td>
+                  <td><span class="status-dot ${prog===8?'done':'pending'}"></span>${prog}/8</td>
+                  <td>${score}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`}
+      <button class="btn-sm" style="margin-top:12px;" onclick="exportReport()">📥 Export CSV</button>
+    </div>`;
+}
+
+async function createClass() {
+  const name = prompt('Class name (e.g. "Period 3 Science"):');
+  if (!name) return;
+  const code = Math.random().toString(36).substring(2,8).toUpperCase();
+  const { error } = await sb.from('classes').insert({ teacher_id: currentUser.id, name, code });
+  if (!error) { showToast(`Class "${name}" created! Code: ${code}`, 'success'); openDashboard(); }
+}
+
+async function exportReport() {
+  const { data } = await sb.from('class_enrollments')
+    .select('profiles(full_name, email), module_progress(module_number), quiz_scores(score, total)')
+    .eq('class_id', (await sb.from('classes').select('id').eq('teacher_id', currentUser.id)).data?.[0]?.id);
+
+  if (!data) return;
+  const rows = [['Name','Email','Modules Completed','Quiz Score']];
+  data.forEach(e => {
+    const quiz = e.quiz_scores?.[0];
+    rows.push([
+      e.profiles?.full_name || '',
+      e.profiles?.email || '',
+      (e.module_progress || []).length,
+      quiz ? `${quiz.score}/${quiz.total}` : ''
+    ]);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'class_report.csv'; a.click();
+}
+
+function downloadCertificate() {
+  const name = userProfile?.full_name || 'Student';
+  const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head><title>Certificate</title>
+  <style>
+    body { font-family: Georgia, serif; text-align: center; padding: 60px; background: #fff; color: #1a1a2e; }
+    h1 { font-size: 2.5rem; color: #7c3aed; margin-bottom: 10px; }
+    .name { font-size: 2rem; font-weight: bold; margin: 30px 0; color: #2563eb; }
+    .border { border: 8px double #7c3aed; padding: 40px; max-width: 700px; margin: 0 auto; }
+    .date { color: #94a3b8; margin-top: 30px; }
+  </style></head><body>
+  <div class="border">
+    <p style="font-size:3rem;">🏆</p>
+    <h1>Certificate of Completion</h1>
+    <p style="font-size:1.1rem;color:#475569;">This certifies that</p>
+    <div class="name">${name}</div>
+    <p style="font-size:1.1rem;">has successfully completed all 8 modules of</p>
+    <p style="font-size:1.4rem;font-weight:bold;margin:10px 0;">AI Explorer — Middle School AI</p>
+    <p class="date">Completed on ${date}</p>
+    <p style="margin-top:30px;color:#a78bfa;font-weight:bold;">middleschoolai.netlify.app</p>
+  </div>
+  <script>window.print();<\/script>
+  </body></html>`);
+}
+
+// ===== MODAL HELPERS =====
+function openModal(name) {
+  document.getElementById(`modal-${name}`).classList.add('open');
+  if (name === 'dashboard') openDashboard();
+}
+function closeModal(name) { document.getElementById(`modal-${name}`).classList.remove('open'); }
+function switchModal(from, to) { closeModal(from); openModal(to); }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ===== TOAST =====
+function showToast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ===== QUIZ =====
+const questions = [
+  { q: "What does 'AI' stand for?", options: ["Automated Internet","Artificial Intelligence","Advanced Interface","Alien Invention"], answer: 1 },
+  { q: "Which type of AI can only do ONE specific task?", options: ["Super AI","General AI","Narrow AI","Creative AI"], answer: 2 },
+  { q: "What is the name of IBM's AI that won Jeopardy! in 2011?", options: ["Deep Blue","AlphaGo","Watson","ChatGPT"], answer: 2 },
+  { q: "What do neural networks take inspiration from?", options: ["The internet","The human brain","Solar panels","Chess boards"], answer: 1 },
+  { q: "Which learning method rewards the AI for correct actions?", options: ["Supervised Learning","Unsupervised Learning","Reinforcement Learning","Deep Learning"], answer: 2 },
+  { q: "ChatGPT reached 100 million users in how long?", options: ["2 years","6 months","2 months","2 weeks"], answer: 2 },
+  { q: "What year was the term 'Artificial Intelligence' first used?", options: ["1945","1956","1970","1984"], answer: 1 },
+  { q: "AI that CREATES things like text and images is called what?", options: ["Reactive AI","Generative AI","Predictive AI","Logical AI"], answer: 1 }
+];
+
+let current = 0, score = 0;
+
+function loadQuestion() {
+  const q = questions[current];
+  document.getElementById('quiz-question').textContent = `Q${current+1}/${questions.length}: ${q.q}`;
+  document.getElementById('quiz-result').textContent = '';
+  document.getElementById('next-btn').style.display = 'none';
+  const opts = document.getElementById('quiz-options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-btn'; btn.textContent = opt;
+    btn.onclick = () => checkAnswer(i);
+    opts.appendChild(btn);
+  });
+}
+
+function checkAnswer(selected) {
+  const q = questions[current];
+  const btns = document.querySelectorAll('.quiz-btn');
+  btns.forEach(b => b.onclick = null);
+  btns[q.answer].classList.add('correct');
+  if (selected === q.answer) {
+    score++;
+    document.getElementById('quiz-result').textContent = '✅ Correct! Nice work!';
+    document.getElementById('quiz-result').style.color = '#34d399';
+  } else {
+    btns[selected].classList.add('wrong');
+    document.getElementById('quiz-result').textContent = `❌ Not quite! The answer was: ${q.options[q.answer]}`;
+    document.getElementById('quiz-result').style.color = '#f87171';
+  }
+  document.getElementById('next-btn').style.display = current < questions.length - 1 ? 'block' : 'none';
+  if (current === questions.length - 1) setTimeout(() => showFinal(), 800);
+}
+
+function nextQuestion() { current++; loadQuestion(); }
+
+async function showFinal() {
+  const pct = Math.round((score / questions.length) * 100);
+  let emoji = pct >= 80 ? '🏆' : pct >= 60 ? '🎉' : '📚';
+  document.getElementById('quiz-question').textContent = `${emoji} You scored ${score}/${questions.length} (${pct}%)`;
+  document.getElementById('quiz-options').innerHTML = `<p style="color:#94a3b8;font-size:1rem;grid-column:1/-1;">
+    ${pct >= 80 ? 'Outstanding! You are an AI genius! 🧠' : pct >= 60 ? 'Great job! Keep exploring! 🚀' : 'Good effort! Read through the modules and try again! 💪'}
+  </p>`;
+  document.getElementById('next-btn').style.display = 'none';
+  // Save score if logged in
+  if (currentUser) {
+    await sb.from('quiz_scores').insert({ user_id: currentUser.id, score, total: questions.length });
+    if (userProfile?.is_pro) markModuleComplete(8);
+  }
+}
+
+loadQuestion();
+
+// ===== SCROLL REVEAL =====
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
